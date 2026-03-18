@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: portfolio-demo
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-content
+  namespace: portfolio-demo
+data:
+  index.html: |
+    <!doctype html>
+    <html>
+      <head>
+        <title>K8s Demo</title>
+      </head>
+      <body style="font-family: Arial; text-align: center; margin-top: 50px;">
+        <h1>Ola me Chamo Sara Viana </h1>
+        <p>Minha primeira aplicacaoo rodando no Kubernetes</p>
+        <p>Feito para meu portifolio</p>
+      </body>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app
+  namespace: portfolio-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-app
+  template:
+    metadata:
+      labels:
+        app: web-app
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: web-volume
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+      volumes:
+        - name: web-volume
+          configMap:
+            name: web-content
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+  namespace: portfolio-demo
+spec:
+  selector:
+    app: web-app
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP
